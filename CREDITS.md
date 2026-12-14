@@ -8,3 +8,6 @@
 | Recitation recognition | [Quran Lab TajweedFormer V4](https://huggingface.co/Quran-Lab/tajweedformer-v4) SDK | Quran-Lab No-Profit License 1.3: free, no paywall on features it powers, its output is not a religious ruling |
 
 Regenerate the Quran data with `node scripts/build-quran-data.mjs <mushaf-layout checkout>`.
+
+## IBM Plex Sans Arabic
+The interface font, © IBM Corp., under the SIL Open Font License 1.1 (`assets/fonts/IBMPlexSansArabic-OFL.txt`), from github.com/google/fonts.

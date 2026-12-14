@@ -1,26 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, Animated, FlatList, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MushafPage } from '../components/MushafPage';
 import { MicButton } from '../components/MicButton';
-import { Button, Row, T } from '../components/ui';
+import { Button, Icon, Row, T } from '../components/ui';
 import { PAGE_COUNT, arNum, ayahText, ayahsOnPage, juzOfPage, pageOf, surahName, type Word } from '../lib/quran';
 import { useSettings } from '../lib/settings';
 import { cancel, start, stop, useRecite } from '../lib/recite';
 import { isBookmarked, setMemorized, toggleBookmark, wordHeat } from '../lib/db';
-import { C, DISCLAIMER } from '../lib/theme';
+import { DISCLAIMER, F, useTheme } from '../lib/theme';
 
 const PAGES = Array.from({ length: PAGE_COUNT }, (_, i) => i + 1);
+const BAR_TOP = 56;
+const BAR_BOTTOM = 112;
 
 export default function Mushaf() {
+  const t = useTheme();
   const params = useLocalSearchParams<{ page?: string }>();
   const startPage = Math.min(PAGE_COUNT, Math.max(1, Number(params.page) || 1));
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const settings = useSettings();
   const [page, setPage] = useState(startPage);
-  const [chrome, setChrome] = useState(true);
   const [hide, setHide] = useState(false);
   const [sheet, setSheet] = useState<Word | null>(null);
   const [marked, setMarked] = useState(isBookmarked(startPage));
@@ -38,15 +40,13 @@ export default function Mushaf() {
     if (!settings.showHeat || listening) return undefined;
     const pages = [page - 1, page, page + 1].filter((p) => p >= 1 && p <= PAGE_COUNT);
     return wordHeat(pages.flatMap(ayahsOnPage));
-    // heatTick refreshes after a session is saved
   }, [page, settings.showHeat, listening, heatTick]);
 
   const view = useMemo(
-    () => ({ statuses: listening || Object.keys(statuses).length ? statuses : {}, current, hide: hide || (listening && settings.hideWhileReciting), heat }),
+    () => ({ statuses: listening ? statuses : {}, current: listening ? current : null, hide: hide || (listening && settings.hideWhileReciting), heat }),
     [statuses, current, hide, listening, settings.hideWhileReciting, heat],
   );
 
-  // remember where we are
   useEffect(() => {
     settings.set({ lastPage: page });
     setMarked(isBookmarked(page));
@@ -60,12 +60,11 @@ export default function Mushaf() {
     if (p !== page) listRef.current?.scrollToIndex({ index: p - 1, animated: true });
   }, [current, listening]);
 
-  // a finished session opens its summary
   const shown = useRef<number | null>(null);
   useEffect(() => {
     if (lastSessionId && shown.current !== lastSessionId && phase === 'ready') {
       shown.current = lastSessionId;
-      setHeatTick((t) => t + 1);
+      setHeatTick((x) => x + 1);
       router.push(`/summary/${lastSessionId}`);
     }
   }, [lastSessionId, phase]);
@@ -88,23 +87,24 @@ export default function Mushaf() {
   );
 
   const firstAyah = ayahsOnPage(page)[0] ?? [1, 1];
+  const pageH = height - insets.top - insets.bottom - BAR_TOP - BAR_BOTTOM;
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.page }}>
-      {chrome && (
-        <View style={[st.top, { paddingTop: insets.top + 4 }]}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Pressable onPress={() => router.back()} hitSlop={12}><Text style={st.icon}>→</Text></Pressable>
-            <View style={{ alignItems: 'center' }}>
-              <T bold>سورة {surahName(firstAyah[0])}</T>
-              <T muted size={12}>صفحة {arNum(page)} · الجزء {arNum(juzOfPage(page))}</T>
-            </View>
-            <Pressable onPress={() => setMarked(toggleBookmark(page))} hitSlop={12}>
-              <Text style={[st.icon, { color: marked ? C.gold : C.muted }]}>{marked ? '★' : '☆'}</Text>
-            </Pressable>
-          </Row>
-        </View>
-      )}
+    <View style={{ flex: 1, backgroundColor: t.page }}>
+      <View style={[st.top, { paddingTop: insets.top, height: insets.top + BAR_TOP, backgroundColor: t.page, borderBottomColor: t.line }]}>
+        <Row style={{ justifyContent: 'space-between', flex: 1 }}>
+          <Pressable onPress={() => router.back()} hitSlop={12} style={st.iconBtn}>
+            <Icon name="chevron-forward" size={24} color={t.ink2} />
+          </Pressable>
+          <View style={{ alignItems: 'center' }}>
+            <T weight="bold" size={16}>سورة {surahName(firstAyah[0])}</T>
+            <T muted size={11}>الجزء {arNum(juzOfPage(page))}</T>
+          </View>
+          <Pressable onPress={() => setMarked(toggleBookmark(page))} hitSlop={12} style={st.iconBtn}>
+            <Icon name={marked ? 'bookmark' : 'bookmark-outline'} size={22} color={marked ? t.gold : t.ink2} />
+          </Pressable>
+        </Row>
+      </View>
 
       <FlatList
         ref={listRef}
@@ -112,6 +112,7 @@ export default function Mushaf() {
         horizontal
         inverted
         pagingEnabled
+        scrollEnabled={!listening}
         initialScrollIndex={startPage - 1}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         keyExtractor={(p) => String(p)}
@@ -122,40 +123,37 @@ export default function Mushaf() {
         onViewableItemsChanged={onViewable}
         viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
         renderItem={({ item }) => (
-          <Pressable onPress={() => setChrome((c) => !c)} style={{ width, flex: 1, justifyContent: 'center' }}>
-            <MushafPage page={item} view={view} onWord={listening ? undefined : setSheet} />
-          </Pressable>
+          <View style={{ width, height: pageH, justifyContent: 'center' }}>
+            <MushafPage page={item} view={view} width={width} height={pageH} onWord={listening ? undefined : setSheet} />
+            <Text style={[st.pageNo, { color: t.muted, fontFamily: F.medium }]}>{arNum(item)}</Text>
+          </View>
         )}
       />
 
-      {(chrome || listening) && (
-        <View style={[st.bottom, { paddingBottom: insets.bottom + 8 }]}>
-          {error && !listening ? <T size={13} center style={{ color: C.wrong }}>{error}</T> : null}
-          <Row style={{ justifyContent: 'space-around' }}>
-            <Pressable onPress={() => setHide((h) => !h)} style={st.side}>
-              <Text style={st.icon}>{hide ? '◉' : '◎'}</Text>
-              <T size={11} muted center>{hide ? 'إظهار' : 'إخفاء'}</T>
-            </Pressable>
-            <MicButton onStart={() => void begin()} onStop={() => void stop()} />
-            <Pressable onPress={() => router.push('/surahs')} style={st.side}>
-              <Text style={st.icon}>☰</Text>
-              <T size={11} muted center>الفهرس</T>
-            </Pressable>
-          </Row>
-          {listening ? <T size={12} muted center>{phase === 'finishing' ? 'بنجهّز النتيجة…' : 'سمّع، والكلمات هتظهر وانت بتقرا'}</T> : null}
-        </View>
-      )}
+      <View style={[st.bottom, { paddingBottom: insets.bottom, height: insets.bottom + BAR_BOTTOM, backgroundColor: t.page, borderTopColor: t.line }]}>
+        {error && !listening ? <T size={12} center color={t.wrong} numberOfLines={2} style={{ paddingHorizontal: 20 }}>{error}</T> : null}
+        <Row style={{ justifyContent: 'space-around', flex: 1 }}>
+          <SideButton icon={hide ? 'eye' : 'eye-off-outline'} label={hide ? 'إظهار' : 'إخفاء'} onPress={() => setHide((h) => !h)} active={hide} />
+          <MicButton onStart={() => void begin()} onStop={() => void stop()} size={64} />
+          <SideButton icon="list" label="الفهرس" onPress={() => router.push('/surahs')} />
+        </Row>
+      </View>
+
+      {listening ? <ListeningHint finishing={phase === 'finishing'} top={insets.top + BAR_TOP + 8} /> : null}
 
       <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
         <Pressable style={st.backdrop} onPress={() => setSheet(null)} />
         {sheet && (
-          <View style={[st.sheet, { paddingBottom: insets.bottom + 16 }]}>
+          <View style={[st.sheet, { paddingBottom: insets.bottom + 18, backgroundColor: t.surface }]}>
+            <View style={[st.grab, { backgroundColor: t.line }]} />
             <T muted size={13}>سورة {surahName(sheet[0])} · آية {arNum(sheet[1])}</T>
-            <Text style={st.ayah}>{ayahText(sheet[0], sheet[1])}</Text>
-            <Button title="سمّع من الآية دي" onPress={() => { const w = sheet; setSheet(null); void begin([w[0], w[1]]); }} />
+            <Text style={{ fontFamily: F.quran, fontSize: 24, lineHeight: 48, textAlign: 'right', writingDirection: 'rtl', color: t.ink }}>
+              {ayahText(sheet[0], sheet[1])}
+            </Text>
+            <Button icon="mic" title="سمّع من الآية دي" onPress={() => { const w = sheet; setSheet(null); void begin([w[0], w[1]]); }} />
             <Row>
-              <Button kind="soft" style={{ flex: 1 }} title="علّمها محفوظة" onPress={() => { setMemorized([[sheet[0], sheet[1]]], true); setSheet(null); }} />
-              <Button kind="soft" style={{ flex: 1 }} title="شيل علامة الحفظ" onPress={() => { setMemorized([[sheet[0], sheet[1]]], false); setSheet(null); }} />
+              <Button kind="soft" icon="checkmark-circle-outline" style={{ flex: 1 }} title="محفوظة" onPress={() => { setMemorized([[sheet[0], sheet[1]]], true); setSheet(null); }} />
+              <Button kind="ghost" icon="close-circle-outline" style={{ flex: 1 }} title="مش محفوظة" onPress={() => { setMemorized([[sheet[0], sheet[1]]], false); setSheet(null); }} />
             </Row>
             <T muted size={11} center>{DISCLAIMER}</T>
           </View>
@@ -165,12 +163,40 @@ export default function Mushaf() {
   );
 }
 
+function SideButton({ icon, label, onPress, active }: { icon: Parameters<typeof Icon>[0]['name']; label: string; onPress: () => void; active?: boolean }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={onPress} style={{ width: 70, alignItems: 'center', gap: 2 }}>
+      <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? t.primarySoft : t.surface2 }}>
+        <Icon name={icon} size={21} color={active ? t.primary : t.ink2} />
+      </View>
+      <T size={11} muted center>{label}</T>
+    </Pressable>
+  );
+}
+
+function ListeningHint({ finishing, top }: { finishing: boolean; top: number }) {
+  const t = useTheme();
+  const fade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(fade, { toValue: 1, duration: 300, useNativeDriver: true }).start();
+  }, [fade]);
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', top, alignSelf: 'center', opacity: fade }}>
+      <View style={{ backgroundColor: t.surface, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 14, flexDirection: 'row-reverse', alignItems: 'center', gap: 6, borderWidth: StyleSheet.hairlineWidth, borderColor: t.line }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: finishing ? t.gold : t.wrong }} />
+        <T size={12} weight="medium">{finishing ? 'بنجهّز النتيجة…' : 'بسمعك… الكلمات هتظهر وانت بتقرا'}</T>
+      </View>
+    </Animated.View>
+  );
+}
+
 const st = StyleSheet.create({
-  top: { backgroundColor: C.bg, paddingHorizontal: 16, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
-  bottom: { backgroundColor: C.bg, paddingTop: 10, paddingHorizontal: 16, gap: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
-  side: { width: 64, alignItems: 'center' },
-  icon: { fontSize: 24, color: C.primary, textAlign: 'center' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.25)' },
-  sheet: { backgroundColor: C.bg, padding: 16, gap: 12, borderTopLeftRadius: 18, borderTopRightRadius: 18 },
-  ayah: { fontFamily: 'AmiriQuran', fontSize: 24, lineHeight: 46, textAlign: 'right', writingDirection: 'rtl', color: C.ink },
+  top: { paddingHorizontal: 12, borderBottomWidth: StyleSheet.hairlineWidth, justifyContent: 'flex-end' },
+  bottom: { paddingTop: 6, paddingHorizontal: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  pageNo: { position: 'absolute', bottom: 2, alignSelf: 'center', fontSize: 12 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
+  sheet: { padding: 18, gap: 12, borderTopLeftRadius: 26, borderTopRightRadius: 26 },
+  grab: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 4 },
 });

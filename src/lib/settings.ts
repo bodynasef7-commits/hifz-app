@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { getKV, setKV } from './db';
 
 export type Settings = {
+  /** colour scheme: follow the phone, or force one */
+  theme: 'system' | 'light' | 'dark';
   /** show short-vowel mistakes (not calibrated yet) */
   harakat: boolean;
   /** hide the words until they are recited */
@@ -16,6 +18,7 @@ export type Settings = {
 };
 
 const DEFAULTS: Settings = {
+  theme: 'system',
   harakat: false,
   hideWhileReciting: true,
   showHeat: true,

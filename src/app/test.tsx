@@ -3,15 +3,16 @@ import { Alert, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { AyahFlow } from '../components/AyahFlow';
 import { MicButton } from '../components/MicButton';
-import { Button, Card, Chip, Row, Screen, T } from '../components/ui';
+import { Button, Card, Chip, Icon, Row, Screen, Segmented, T } from '../components/ui';
 import { SURAHS, arNum, ayahRange, nextAyah, surahName } from '../lib/quran';
 import { memorizedList } from '../lib/db';
 import { start, stop, cancel, useRecite } from '../lib/recite';
-import { C, DISCLAIMER } from '../lib/theme';
+import { DISCLAIMER, useTheme } from '../lib/theme';
 
 type Pool = 'memorized' | 'surah';
 
 export default function Test() {
+  const t = useTheme();
   const [pool, setPool] = useState<Pool>('memorized');
   const [surah, setSurah] = useState(1);
   const [count, setCount] = useState(3);
@@ -52,43 +53,43 @@ export default function Test() {
   return (
     <Screen>
       <Card>
-        <T bold>تختبر من فين؟</T>
-        <Row>
-          <Chip title={`محفوظي (${arNum(memorized.length)})`} active={pool === 'memorized'} onPress={() => setPool('memorized')} />
-          <Chip title="سورة" active={pool === 'surah'} onPress={() => setPool('surah')} />
-        </Row>
+        <T weight="semibold">تختبر من فين؟</T>
+        <Segmented
+          value={pool}
+          onChange={setPool}
+          options={[{ value: 'memorized', label: `محفوظي (${arNum(memorized.length)})` }, { value: 'surah', label: 'سورة معيّنة' }]}
+        />
         {pool === 'surah' && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, flexDirection: 'row-reverse' }}>
-            {SURAHS.map((s) => (
-              <Chip key={s.n} title={s.name} active={surah === s.n} onPress={() => setSurah(s.n)} />
-            ))}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, flexDirection: 'row-reverse', paddingVertical: 2 }}>
+            {SURAHS.map((s) => <Chip key={s.n} title={s.name} active={surah === s.n} onPress={() => setSurah(s.n)} />)}
           </ScrollView>
         )}
-        <T bold>كام آية تسمّع؟</T>
+        <T weight="semibold">كام آية تسمّع؟</T>
         <Row>
           {[1, 3, 5, 10].map((n) => <Chip key={n} title={arNum(n)} active={count === n} onPress={() => setCount(n)} />)}
         </Row>
-        <Button title={q ? 'سؤال تاني' : 'هات سؤال'} onPress={pick} disabled={listening} />
+        <Button icon="shuffle" title={q ? 'سؤال تاني' : 'هات سؤال'} onPress={pick} disabled={listening} />
       </Card>
 
       {q && (
         <Card>
-          <T muted size={13}>سورة {surahName(q.prompt[0])} · آية {arNum(q.prompt[1])}</T>
-          <T size={13} bold style={{ color: C.primary }}>كمّل بعد الآية دي:</T>
-          <AyahFlow ayahs={[q.prompt]} statuses={{}} size={22} />
-          <View style={{ height: 1, backgroundColor: C.line, marginVertical: 4 }} />
-          <AyahFlow ayahs={ayahRange(q.from, q.to)} statuses={statuses} hide current={current} size={22} />
-          <View style={{ alignItems: 'center', marginTop: 8 }}>
-            <MicButton onStart={() => void start(q.from, { kind: 'test', to: q.to })} onStop={() => void stop()} />
+          <Row gap={6}>
+            <Icon name="help-circle" size={18} color={t.gold} />
+            <T muted size={13}>سورة {surahName(q.prompt[0])} · آية {arNum(q.prompt[1])}</T>
+          </Row>
+          <View style={{ backgroundColor: t.goldSoft, borderRadius: 14, padding: 10 }}>
+            <AyahFlow ayahs={[q.prompt]} statuses={{}} size={21} />
+          </View>
+          <T size={13} weight="semibold" color={t.primary}>كمّل بعدها من حفظك:</T>
+          <AyahFlow ayahs={ayahRange(q.from, q.to)} statuses={statuses} hide current={current} size={21} />
+          <View style={{ alignItems: 'center' }}>
+            <MicButton onStart={() => void start(q.from, { kind: 'test', to: q.to })} onStop={() => void stop()} size={64} />
           </View>
           <T muted size={12} center>
-            {listening ? 'سمّع من حفظك…' : `هتسمّع ${arNum(ayahRange(q.from, q.to).length)} آية من ${surahName(q.from[0])}`}
+            {listening ? 'بسمعك…' : `هتسمّع ${arNum(ayahRange(q.from, q.to).length)} آية من سورة ${surahName(q.from[0])}`}
           </T>
         </Card>
       )}
-      {!q && memorized.length === 0 && pool === 'memorized' ? (
-        <T muted size={13} center>علّم السور اللي حافظها من الفهرس، أو اختار "سورة".</T>
-      ) : null}
       <T muted size={11} center>{DISCLAIMER}</T>
     </Screen>
   );

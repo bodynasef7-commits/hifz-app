@@ -1,39 +1,50 @@
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { T } from '../components/ui';
+import { Divider, Icon, ListRow, T } from '../components/ui';
 import { mistakeWords } from '../lib/db';
 import { arNum, ayahText, pageOf, surahName } from '../lib/quran';
-import { C, F } from '../lib/theme';
+import { F, useTheme } from '../lib/theme';
 
 export default function Mistakes() {
+  const t = useTheme();
   const [rows, setRows] = useState<ReturnType<typeof mistakeWords>>([]);
   useFocusEffect(useCallback(() => setRows(mistakeWords()), []));
   return (
     <FlatList
-      style={{ backgroundColor: C.bg }}
+      style={{ backgroundColor: t.bg }}
       data={rows}
       keyExtractor={(r) => `${r.s}:${r.a}:${r.w}`}
-      ListEmptyComponent={<T muted center style={{ padding: 24 }}>مفيش أخطاء متسجلة لسه. سمّع وهنجمعلك الكلمات اللي بتغلط فيها هنا.</T>}
+      ItemSeparatorComponent={Divider}
+      ListEmptyComponent={
+        <View style={{ alignItems: 'center', padding: 40, gap: 10 }}>
+          <Icon name="sparkles-outline" size={40} color={t.muted} />
+          <T muted center>مفيش أخطاء متسجلة لسه. سمّع، وهنجمعلك هنا الكلمات اللي بتغلط فيها.</T>
+        </View>
+      }
       renderItem={({ item }) => {
         const words = ayahText(item.s, item.a).split(' ');
         return (
-          <Pressable
+          <ListRow
             onPress={() => router.push({ pathname: '/mushaf', params: { page: String(pageOf(item.s, item.a)) } })}
-            style={{ padding: 14, borderBottomWidth: 0.5, borderBottomColor: C.line, gap: 4 }}
-          >
-            <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}>
-              <T muted size={12}>{surahName(item.s)} · آية {arNum(item.a)}</T>
-              <T size={12} style={{ color: C.wrong }}>{arNum(item.n)} مرة</T>
-            </View>
-            <Text style={{ fontFamily: F.quran, fontSize: 20, lineHeight: 40, textAlign: 'right', writingDirection: 'rtl', color: C.ink }}>
-              {words.map((w, i) => (
-                <Text key={i} style={i + 1 === item.w ? { color: C.wrong, backgroundColor: C.wrongSoft } : undefined}>
-                  {w}{i < words.length - 1 ? ' ' : ''}
-                </Text>
-              ))}
-            </Text>
-          </Pressable>
+            title={
+              <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}>
+                <T muted size={12}>{surahName(item.s)} · آية {arNum(item.a)}</T>
+                <View style={{ backgroundColor: t.wrongSoft, borderRadius: 999, paddingHorizontal: 8 }}>
+                  <T size={11} weight="semibold" color={t.wrong}>{arNum(item.n)} مرة</T>
+                </View>
+              </View>
+            }
+            sub={
+              <Text style={{ fontFamily: F.quran, fontSize: 20, lineHeight: 42, textAlign: 'right', writingDirection: 'rtl', color: t.ink }}>
+                {words.map((w, i) => (
+                  <Text key={i} style={i + 1 === item.w ? { color: t.wrong, backgroundColor: t.wrongSoft } : undefined}>
+                    {w}{i < words.length - 1 ? ' ' : ''}
+                  </Text>
+                ))}
+              </Text>
+            }
+          />
         );
       }}
     />
