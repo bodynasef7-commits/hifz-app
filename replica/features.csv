@@ -1,0 +1,56 @@
+feature,area,priority,original,clone,notes
+Quran reader page by page (Madani 15-line mushaf),reader,must,yes,no,QUL KFGQPC layout + QPC font
+Navigate by surah / juz / page / ayah,reader,must,yes,no,
+Live follow-along: words reveal as the user recites,recitation,must,yes,no,core loop
+Hide verses (blank page) while reciting from memory,recitation,must,yes,no,
+Word-level mistake detection: wrong word,recitation,must,yes,no,align model output to the expected ayah
+Word-level mistake detection: missed / skipped word,recitation,must,yes,no,
+Mistake shown live in red on the page,recitation,must,yes,no,
+Tap a mistake: what you said vs the correct text,recitation,must,yes,no,
+Peek: reveal next word / rest of ayah (counts as a mistake),recitation,must,yes,no,
+Remove a wrongly detected mistake,recitation,must,yes,no,
+On-device recognition (works offline after model download),recitation,must,yes,no,TajweedFormer V4 SDK runs on device
+Microphone permission flow with clear denied state,recitation,must,yes,no,
+Session saved with its mistakes,history,must,yes,no,
+Mistake history highlights on the mushaf (red/orange/yellow/green fading),history,must,yes,no,last 12 sessions per word; only hidden-verse or test sessions count
+Word history sheet (counts / past attempts / N more correct needed),history,should,yes,no,
+Session summary screen after reciting,history,must,yes,no,
+Activity list of past sessions,history,should,yes,no,
+Record session audio and replay a mistake,history,should,yes,no,
+Voice search: recite a part and find the surah/ayah,search,must,yes,no,match phonemes against all 6236 ayat
+Text search,search,should,yes,no,
+Follow along an external recitation (prayer / lecture),search,could,yes,no,same engine as voice search; open mode
+Testing mode: start from a random place in a range and continue,test,must,yes,no,
+Test range picker (memorized / surah / juz / custom),test,must,yes,no,
+Test scoring (correct only with zero mistakes) and results screen,test,must,yes,no,
+Test settings (questions per test / lines per question),test,should,yes,no,
+Temporary test session (not saved),test,could,yes,no,
+Mark what I have memorized (tracker surah > ayah),progress,must,yes,no,
+Memorization tracker drill-down to word level,progress,could,yes,no,
+Goals (memorize / revise / read) with a range and schedule,progress,should,yes,no,
+Today's goals on home,progress,should,yes,no,
+Daily streak,progress,should,yes,no,
+Add an off-platform session manually,progress,could,yes,no,
+Badges,progress,could,yes,no,
+Listen to a reciter ayah by ayah with the current word highlighted,listen,should,yes,no,QUL recitations with word timing; check each reciter's terms
+Repeat an ayah / range N times,listen,should,yes,no,core hifz tool
+Choose reciter,listen,should,yes,no,
+Translation under the ayah,reader,could,yes,no,QUL translations; license per resource
+Tafsir sheet,reader,could,yes,no,
+Bookmarks,reader,should,yes,no,
+IndoPak mushaf option,reader,could,yes,no,
+Tajweed colors on the mushaf,reader,could,yes,no,
+Similar verses (mutashabihat),reader,could,yes,no,QUL topics/similar ayahs
+Tashkeel (diacritics) mistake detection,recitation,should,yes,no,model gives vowels; calibrated classes only
+Setting: don't progress until the mistake is fixed,recitation,could,yes,no,
+Setting: hide ayah markers,recitation,could,yes,no,
+Flag an AI error (report),recitation,could,yes,no,store locally for your own review; no upstream reporting
+Accounts: sign in and sync across devices,account,should,yes,no,needed for the group
+Delete account and data,account,must,yes,no,store rule
+Arabic-first RTL UI (plus English),account,must,yes,no,
+Dark mode,reader,should,yes,no,
+Group / halaqa: teacher sees students' progress and mistakes,group,should,no,no,new for the user's group; not in the original
+Premium subscription / paywall,billing,could,yes,skip,personal and group use; also the model license forbids charging for features it powers
+Family plan / gift cards / Alim financial aid,billing,could,yes,skip,billing programs of the original
+Leaderboards across all users,progress,could,yes,skip,their user network
+Tarteel's own recognition model and training data,recitation,could,yes,skip,proprietary; replaced by the open Quran Lab model
