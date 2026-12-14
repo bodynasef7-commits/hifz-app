@@ -38,9 +38,10 @@ public class RecitationModule: Module {
         self.model = model
         try await model.reference?.fetch()
         let tokens = model.tokens
+        let backend = await model.backend
         return [
           "version": model.version,
-          "backend": model.backend.name,
+          "backend": backend.name,
           "blank": tokens.blank,
           "wordBar": tokens.wordBar ?? -1,
           "tokenNames": (0..<tokens.count).map { tokens.name($0) },
