@@ -40,7 +40,25 @@ const config: ExpoConfig = {
       'expo-splash-screen',
       { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: '#FBF8F1', dark: { backgroundColor: '#111311' } },
     ],
-    ['expo-build-properties', { android: { minSdkVersion: 26 }, ios: { deploymentTarget: '16.4' } }],
+    [
+      'expo-build-properties',
+      {
+        android: {
+          minSdkVersion: 26,
+          // Release builds shrink code with R8. WorkManager (used by the Quran Lab SDK) finds its Room
+          // database class by name at startup, so a renamed class crashes the app before it opens.
+          extraProguardRules: [
+            '-keep class androidx.work.** { *; }',
+            '-keep class androidx.room.** { *; }',
+            '-keep class * extends androidx.room.RoomDatabase { *; }',
+            '-keepnames class * extends androidx.room.RoomDatabase',
+            '-keep class ai.quranlab.** { *; }',
+            '-keep class expo.modules.recitation.** { *; }',
+          ].join('\n'),
+        },
+        ios: { deploymentTarget: '16.4' },
+      },
+    ],
   ],
   experiments: { typedRoutes: false },
   extra: {
