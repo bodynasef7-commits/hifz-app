@@ -22,7 +22,7 @@ const fitCache = new Map<string, number>();
 
 export function AyahMarker({ n, size, t }: { n: number; size: number; t: Theme }) {
   return (
-    <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: F.quran, fontSize: size * 0.92, color: t.gold, writingDirection: 'rtl' }}>
+    <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: F.quran, fontSize: size * 0.92, color: t.gold, writingDirection: 'rtl', marginHorizontal: size * 0.08 }}>
       {`﴿${arNum(n)}﴾`}
     </Text>
   );
@@ -69,7 +69,7 @@ function Measure({ page, onDone }: { page: number; onDone: (maxWidth: number) =>
                 <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: F.quran, fontSize: REF, paddingHorizontal: 1 }}>{text}</Text>
               ) : null}
               {end > 0 || n === 0 ? (
-                <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: F.quran, fontSize: REF * 0.92 }}>{`﴿${arNum(end)}﴾`}</Text>
+                <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: F.quran, fontSize: REF * 0.92, marginHorizontal: REF * 0.08 }}>{`﴿${arNum(end)}﴾`}</Text>
               ) : null}
             </View>
           ))}

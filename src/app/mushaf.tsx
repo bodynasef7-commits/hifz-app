@@ -47,6 +47,13 @@ export default function Mushaf() {
     [statuses, current, hide, listening, settings.hideWhileReciting, heat],
   );
 
+  // opened again with another page (a link, or the index) while already showing: go there
+  useEffect(() => {
+    if (startPage === page) return;
+    setPage(startPage);
+    listRef.current?.scrollToIndex({ index: startPage - 1, animated: false });
+  }, [startPage]);
+
   useEffect(() => {
     settings.set({ lastPage: page });
     setMarked(isBookmarked(page));
