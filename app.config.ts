@@ -40,6 +40,7 @@ const config: ExpoConfig = {
       'expo-splash-screen',
       { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: '#FBF8F1', dark: { backgroundColor: '#111311' } },
     ],
+    './plugins/withQuranLabEmbed',
     [
       'expo-build-properties',
       {
