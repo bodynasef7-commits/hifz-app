@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     env:
       QURANLAB_IOS_KEY: ${{ secrets.QURANLAB_IOS_KEY }}
@@ -30,7 +30,8 @@ jobs:
 
       - name: Use the newest Xcode on the runner
         run: |
-          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          ls -d /Applications/Xcode*.app
+          XC=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
           echo "Using $XC"
           sudo xcode-select -s "$XC/Contents/Developer"
           xcodebuild -version
