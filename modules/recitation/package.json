@@ -1,0 +1,8 @@
+{
+  "name": "recitation",
+  "version": "1.0.0",
+  "description": "Bridge to the Quran Lab TajweedFormer SDK: recitation audio in, heard units out.",
+  "main": "src/index.ts",
+  "license": "UNLICENSED",
+  "private": true
+}

@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["RecitationModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.recitation.RecitationModule"]
+  }
+}

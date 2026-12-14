@@ -1,0 +1,66 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      QURANLAB_IOS_KEY: ${{ secrets.QURANLAB_IOS_KEY }}
+      QURANLAB_ANDROID_KEY: ${{ secrets.QURANLAB_ANDROID_KEY }}
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Generate the Android project
+        run: npx expo prebuild -p android --clean --no-install
+
+      - name: Build the release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+
+      - name: Collect the APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk tasmee.apk
+          ls -lh tasmee.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tasmee-apk
+          path: tasmee.apk
+
+      - name: Publish a release with the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-${{ github.run_number }}"
+          gh release create "$TAG" tasmee.apk --prerelease --target "${{ github.sha }}" \
+            --title "Android build ${{ github.run_number }}" \
+            --notes "Release APK signed with the project's debug key. Allow installs from unknown sources to install it."
