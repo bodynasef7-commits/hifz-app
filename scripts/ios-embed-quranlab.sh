@@ -44,6 +44,9 @@ fi
 say "framework $FW"
 rsync -a --delete "$FW" "$DEST/"
 
+# an archive keeps package resource bundles outside the products folder (UninstalledProducts and
+# intermediates), so look one level up as well, keeping to this platform
+SEARCH+=("$(dirname "$BUILD_DIR")" "${OBJROOT:-}" "${SYMROOT:-}")
 COUNT=0
 for d in "${SEARCH[@]}"; do
   [ -d "$d" ] || continue
@@ -52,10 +55,12 @@ for d in "${SEARCH[@]}"; do
     say "bundle $b"
     rsync -a --delete "$b" "$APP/"
     COUNT=$((COUNT + 1))
-  done < <(find "$d" -maxdepth 4 -name "TajweedFormer_*.bundle" -type d -not -path "*/${WRAPPER_NAME}/*" 2>/dev/null)
+  done < <(find "$d" -maxdepth 7 -name "TajweedFormer_*.bundle" -type d -path "*${PLATFORM_NAME}*" -not -path "*/${WRAPPER_NAME}/*" -not -path "*.app/*" 2>/dev/null | head -1)
   [ "$COUNT" -gt 0 ] && break
 done
 if [ "$COUNT" -eq 0 ]; then
+  echo "warning: TajweedFormer embed: bundles seen:"
+  find "$(dirname "$BUILD_DIR")" -maxdepth 8 -name "*.bundle" -type d 2>/dev/null | grep -i tajweed | sed 's/^/warning: TajweedFormer embed:   /' | head -20 || true
   echo "error: TajweedFormer embed: no TajweedFormer resource bundle found under ${SEARCH[*]}"
   exit 1
 fi
